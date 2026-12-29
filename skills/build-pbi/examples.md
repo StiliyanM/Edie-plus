@@ -14,7 +14,29 @@ Invoke: `build-pbi 312486`
 | Change class | from ADR-0004; e.g. class 5 (public API) unions in its reviewers and human gate; security routed if auth is touched |
 | PBI branch | `<Area>/312486-<pbi-slug>` |
 
-## Sequence
+## Sequence, direct mode (default)
+
+```text
+PBI 312486            → Committed (ADO-009 bar met)
+Task <T1>             → In Progress, assigned to you
+  branch  <Area>/312486-<T1>-<task-slug> from origin/<defaultBranch>
+  commit  AB#<T1> <task title>               (implementer; not pushed)
+  checks  specs 210/210, lint 0 on 9 files, build; browser at 1440/375 px
+          → lint finds NO_ERRORS_SCHEMA in a touched spec → round 2 → checks clean
+  push; PR !A → <defaultBranch>; Portal texts PR !B → development
+  review  lead reviewer PASS; security PASS (if routed); own threads closed
+  tell    "Task <T1> is ready for a person to merge: !B first, then !A"
+Task <T2>             → In Progress, stacked on <T1> (not pushed)
+  checks  clean
+  (a person merges !B and !A)
+  rebase  --onto origin/<defaultBranch> <T1 head>; checks again; push; PR !C
+Task <T1>             → Done (merge commits confirmed on origin)
+  ...
+QA on <defaultBranch> → 40 PASS, 2 FAIL (waiting on product) → recorded for the QA Task
+PBI 312486            stays Committed; comment with Task/PR/merge table
+```
+
+## Sequence, --pbi-branch
 
 ```text
 PBI 312486            → Committed (ADO-009 bar met)

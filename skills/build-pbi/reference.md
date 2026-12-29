@@ -10,9 +10,10 @@ Unity workspace root (adjust if the clone root differs):
 - Scripts: `Pxp.Unity.Agents.Tooling/ado/` (confirm names in `ado/README.md`)
 - Freshness: `Pxp.Unity.Agents.Tooling/workspace-setup/Test-PolicySnapshotFreshness.ps1`
 
-- Edie skills (`<EDIE_SKILLS>`): the `skills/` folder of the installed Edie plugin; the DB checklist is `<EDIE_SKILLS>/review-db-pr/reference.md`; the Sonar rules are `<EDIE_SKILLS>/build-pbi/sonar-rules.md` ([sonar-rules.md](sonar-rules.md))
+- Skills (`<EDIE_SKILLS>`): the `skills/` folder of the installed edie-plus plugin; the orchestrator checks are `<EDIE_SKILLS>/build-pbi/orchestrator-checks.md` and the Karma launcher `<EDIE_SKILLS>/build-pbi/tools/karma.noext.js`; the DB checklist is `<EDIE_SKILLS>/review-db-pr/reference.md`; the Sonar rules are `<EDIE_SKILLS>/build-pbi/sonar-rules.md` ([sonar-rules.md](sonar-rules.md))
 
 - Run folder: `.edie/build-pbi/<PBIId>/` at the workspace root (see [Run folder](#run-folder))
+- Preview worktrees: `.edie/preview/<repo>/` at the workspace root, detached, never committed ([orchestrator-checks.md](orchestrator-checks.md#prerequisites))
 
 `AssignedTo`: Azure DevOps identity of the engineer running the session.
 
@@ -23,7 +24,9 @@ Unity workspace root (adjust if the clone root differs):
   ledger.md            run state, rewritten at each checkpoint
   conditions.md        carried conditions and decisions
   inputs/              saved once: acceptance-criteria.txt, scope.txt, tid.txt, task-<TaskId>.txt,
-                       followup-<n>-findings.md
+                       session-rules.md (rules the user gave for this build only), followup-<n>-findings.md
+  logs/                test and lint output of the orchestrator checks
+  preview-backup/      copies of the preview files before each round edits them
   reports/             <TaskId>-<role>-r<round>.md, fu<n>-<role>-r<round>.md, qa-r<round>.md
   pr/                  <TaskId>.md, followup-<n>.md, followup-<n>-plan.md, final.md
 ```
@@ -39,30 +42,38 @@ Ledger shape (rewrite the whole file at each checkpoint):
 # build-pbi <PBIId>: ledger
 
 Updated: <UTC time>   Policy: InSync @ <sha>
-Repo: <repo>   Default branch: <defaultBranch>   PBI branch: <PBI_BRANCH> @ <sha>
+Mode: <direct | pbi-branch>   Session rules: <inputs/session-rules.md | none>
+Repo: <repo>   Default branch: <defaultBranch>   PBI branch: <PBI_BRANCH @ sha | none (direct)>
+Preview: <worktree path, launch entry, port | not set up>
 Routing (resolved this session, for the report only): primary <role>, lead <role>, classes <list>
 Order: <TaskId>, <TaskId>, …   Excluded: <TaskIds and why>
 
-| Task | State | Branch | PR | Head | Code | Other reviews | Round | Squash | Stage |
-|---|---|---|---|---|---|---|---|---|---|
-| <TaskId> | Done | (deleted) | !<id> | <sha> | PASS | security PASS | 2 | <sha> | merged |
-| <TaskId> | In Progress | …-<TaskId> | !<id> | <sha> | PASS | security REWORK | 1 | - | rework |
+| Task | State | Branch | PR | Head | Checks | Code | Other reviews | Round | Merge | Stage |
+|---|---|---|---|---|---|---|---|---|---|---|
+| <TaskId> | Done | (deleted) | !<id> | <sha> | clean @ sha | PASS | security PASS | 2 | <sha> | merged |
+| <TaskId> | In Progress | …-<TaskId> | !<id> | <sha> | clean @ sha | PASS | security REWORK | 1 | - | rework |
+| <TaskId> | In Progress | …-<TaskId> | - | <sha> | clean @ sha | - | - | 1 | - | stacked on <TaskId> @ <sha> |
+
+Check runs (one line each): <TaskId> r<n> @ <sha>: specs n/n, lint 0 on k files, build, browser <what, widths>; findings <kind: one line>
 
 QA: <not run | VERIFIED n/m @ sha | NOT VERIFIED @ sha, round n>
-Final PR: <none | !id, status>
-Follow-up PRs into the PBI branch: <none | n: source, !id, squash sha>
+Final PR: <none (direct) | !id, status>
+Follow-up PRs: <none | n: source, !id, merge sha>
 Waiting on the user: <question, or none>
 ```
 
-`Stage` is one of: `not started`, `implementing`, `pr open`, `in review`, `rework`, `awaiting merge direction`, `merged`.
+`Stage` is one of: `not started`, `implementing`, `checks`, `stacked on <TaskId> @ <sha>`, `pr open`, `in review`, `rework`, `awaiting merge` (direct: a person merges), `awaiting merge direction` (pbi-branch), `merged`.
 
 ## Resume reconcile
 
+`<target>` is the default branch (direct) or the PBI branch (pbi-branch).
+
 | Azure DevOps and origin show | Stage | Next action |
 |---|---|---|
-| Task `Done`, PR completed, `AB#<TaskId>` commit on `origin/<PBI branch>` | merged | skip |
-| PR completed, commit on the PBI branch, Task not `Done` | merged | set the Task `Done` |
-| PR active, a verdict from every routed reviewer at the PR's head SHA, all PASS | awaiting merge direction | ask again |
+| Task `Done`, every PR completed, `AB#<TaskId>` commit on `origin/<target>` | merged | skip |
+| Every PR completed, commit on `origin/<target>`, Task not `Done` | merged | set the Task `Done` |
+| PR active, a verdict from every routed reviewer at the PR's head SHA, all PASS | awaiting merge (direct) / awaiting merge direction (pbi-branch) | direct: check whether a person merged it, else wait; pbi-branch: ask again |
+| Task `In Progress`, local branch stacked on an earlier Task, no PR | stacked | if the earlier Task merged: rebase, checks, push, PR; else wait |
 | PR active, any verdict REWORK or FAIL at the head SHA | rework | dispatch the primary with the report paths |
 | PR active, a verdict missing or recorded at an older SHA | in review | run the missing reviews |
 | Task `In Progress`, task branch on origin, no PR | implementing | inspect the branch; finish, or open the PR |
@@ -178,18 +189,30 @@ Subagent type: `<role>` when `.claude/agents/<role>.md` exists; else `general-pu
 ```text
 Operate as <PRIMARY>. Read Pxp.Unity.Agents.Policy/agents/<primary>.md and
 Pxp.Unity.Agents.Policy/orchestration/workflows/<implement-workflow>.md.
-Follow the workflow except: the branch already exists and the PR target is
-<PBI_BRANCH>, not the default branch. Do not open the PR; the orchestrator does.
+Follow the workflow except: the branch already exists, the PR target is <TARGET>
+(<the default branch | the PBI branch>), and you neither push nor open the PR; the
+orchestrator checks your work first, then pushes and opens it.
 
-Repository: <ABS_REPO>   Branch: <TASK_BRANCH> (checked out, from origin/<PBI_BRANCH>)
+Repository: <ABS_REPO>   Branch: <TASK_BRANCH> (checked out, from <BASE>)
 Task AB#<TaskId>: <title>   Parent PBI AB#<PBIId>
 Run folder: <RUN_FOLDER>
 Read from it: inputs/task-<TaskId>.txt, inputs/acceptance-criteria.txt (test oracle),
-inputs/scope.txt, inputs/tid.txt, conditions.md.
+inputs/scope.txt, inputs/tid.txt, conditions.md, and inputs/session-rules.md when present
+(rules the user set for this build; they bind you like a MANDATORY rule).
 Conditions: every open row that applies to Task <TaskId> or to "all" is in scope.
 Every row under Decisions is settled; do not reopen it.
 
-Implement only this Task's scope. Tests ship in the same change.
+Implement only this Task's scope. Tests ship in the same change. Prove each new spec
+file can fail with one temporary break, revert it, and say which in your report.
+Before handing back, run the repo's tests, its linter on every changed .ts and .html file
+(from the folder that holds the lint config), and its build. Report the real numbers.
+A fault you find in code the Task says to leave alone: do not fix it; report it under
+QUESTIONS. Prove each new spec
+file can fail with one temporary break, revert it, and say which in your report.
+Before handing back, run the repo's tests, its linter on every changed .ts and .html file
+(from the folder that holds the lint config), and its build. Report the real numbers.
+A fault you find in code the Task says to leave alone: do not fix it; report it under
+QUESTIONS.
 If the change adds or edits .cs files: read <EDIE_SKILLS>/build-pbi/sonar-rules.md,
 write against its rules, and run its check before handing back. A rule hit on a new
 line is not done.
@@ -212,6 +235,14 @@ Round <n>. Fix the must-fix items in: <report paths>. New commit
 "AB#<TaskId> Address review: <intent>". Update pr/<TaskId>.md if the evidence changed.
 ```
 
+Rework after the orchestrator checks, add:
+
+```text
+Round <n>. The orchestrator's checks at <sha> found: <finding, command, rule>, one per line.
+Fix them with a new commit, run the checks again, and hand back. Keep the orchestrator's
+Evidence line in pr/<TaskId>.md.
+```
+
 ## Code-review prompt
 
 ```text
@@ -220,12 +251,15 @@ Read Pxp.Unity.Agents.Policy/agents/<lead-reviewer>.md and
 Pxp.Unity.Agents.Policy/orchestration/workflows/review-pull-request.md.
 
 Repository: <ABS_REPO>
-PR: !<id>  Source: <TASK_BRANCH>  Target: <PBI_BRANCH>
-Diff: git diff origin/<PBI_BRANCH>...<TASK_BRANCH>
+PR: !<id>  Source: <TASK_BRANCH>  Target: <TARGET>
+Diff: git diff origin/<TARGET>...<TASK_BRANCH>
 
 Task AB#<TaskId>: <title>   Parent PBI AB#<PBIId>
 Run folder: <RUN_FOLDER>
-Read from it: inputs/task-<TaskId>.txt, inputs/acceptance-criteria.txt, conditions.md.
+Read from it: inputs/task-<TaskId>.txt, inputs/acceptance-criteria.txt, conditions.md,
+and inputs/session-rules.md when present (each rule broken on a changed line is a must-fix).
+The orchestrator already ran the tests, linter, build and (front-end) a browser test with
+made-up data; its line is in ledger.md "Check runs". Do not redo them; read the code.
 
 Hunt: correctness, Task scope gaps, missing or hollow tests, contract breaks,
 secrets/PAN, change-class triggers. Ignore formatter noise.
@@ -269,7 +303,7 @@ You did not write this code. Operate as security-review-agent.
 Read Pxp.Unity.Agents.Policy/agents/security-review-agent.md.
 
 Repository: <ABS_REPO>
-Diff: git diff origin/<PBI_BRANCH>...<TASK_BRANCH>
+Diff: git diff origin/<TARGET>...<TASK_BRANCH>
 Routed because: <change class / override / always-on repo / diff touches X>
 
 Class 1 (crypto, secrets, HSM, inter-service auth internals) = STOP.
@@ -290,7 +324,7 @@ Read <EDIE_SKILLS>/review-db-pr/reference.md (rules A–F, severity, evidence ga
 Pxp.Unity.Agents.Policy/guidelines/data-persistence-and-migrations.md.
 
 Repository: <ABS_REPO>
-Diff: git diff origin/<PBI_BRANCH>...<TASK_BRANCH>
+Diff: git diff origin/<TARGET>...<TASK_BRANCH>
 DB files: <list>
 Read in full: each new or changed table script, the parent tables its FKs reference,
 the EF configuration and Dapper SQL for those tables, the repo's script tests.
@@ -311,8 +345,12 @@ independent verifier. Do not review source for style; exercise the running app.
 
 PBI AB#<PBIId> acceptance criteria: <RUN_FOLDER>/inputs/acceptance-criteria.txt
 (quote each line in your report).
-Repository: <ABS_REPO> on origin/<PBI_BRANCH>.
-How to run: repo README / AGENTS.md / docs. Do not invent hosts or ports.
+Repository: <ABS_REPO> on origin/<TARGET> at <sha>.
+How to run: repo README / AGENTS.md / docs. Do not invent hosts or ports. For a front-end
+library the host app cannot load yet, use the local showcase preview: follow
+<EDIE_SKILLS>/build-pbi/orchestrator-checks.md step 5 in the preview worktree
+<worktree> at <sha> (launch entry <name>), and say which criteria that cannot show.
+Session rules: <RUN_FOLDER>/inputs/session-rules.md when present.
 Tools: HTTP client, browser tools, or the repo's test host, as evidenced.
 
 For EACH criterion: PASS | FAIL | UNVERIFIABLE — criterion — what you did.
@@ -393,7 +431,19 @@ A changed test expectation with no plan row behind it is a must-fix.
 Report: reports/fu<n>-<role>-r<round>.md.
 ```
 
-## Merge direction question
+## Ready to merge (direct)
+
+One message per Task, after every routed verdict is PASS and the threads are closed:
+
+```text
+Task <TaskId> is ready for a person to merge into <defaultBranch>:
+  <full PR URL>  (<repo>) code PASS, security <PASS | not routed>, checks clean @ <sha>
+  <full PR URL>  (<repo>) ...
+  Order: <e.g. the Portal texts PR first | any>
+I do not merge or arm auto-complete on these. Tell me when they are merged.
+```
+
+## Merge direction question (pbi-branch)
 
 Ask exactly one PR per question:
 
@@ -406,7 +456,7 @@ Merge task PR !<id> "AB#<TaskId> <intent>"
 
 Proceed only on an explicit yes that refers to this PR.
 
-## Target guard
+## Target guard (pbi-branch)
 
 ```powershell
 ./Pxp.Unity.Agents.Tooling/ado/Get-PullRequest.ps1 -Id <id>
@@ -437,6 +487,7 @@ Lead: <leadReviewer>. Additional: <change-class reviewers or none>.
 
 ## Test plan
 - [ ] Unit/integration tests added for <behaviour> pass
+- [ ] Orchestrator checks clean (tests, lint, build; front-end: texts and browser with made-up data)
 - [ ] Code review verdict PASS recorded
 - [ ] <security review PASS recorded | security not routed>
 ```
@@ -482,6 +533,18 @@ In ADO markdown name PRs `PR !<id>`; in repository Markdown use the full link `[
 
 ## PBI comment (HTML)
 
+Direct mode:
+
+```html
+<p><b>build-pbi</b> (direct): one PR per Task to <code><defaultBranch></code>.</p>
+<table><tr><th>Task</th><th>PRs</th><th>Merge</th><th>State</th></tr>
+<tr><td>AB#<TaskId></td><td>PR !<id> (<repo>), PR !<id> (<repo>)</td><td><sha></td><td>Done</td></tr></table>
+<p>QA: <VERIFIED | NOT VERIFIED>, <n>/<m> criteria PASS. Left for the QA Task: <criteria or none>.</p>
+<p>PBI stays Committed until every Task PR is merged ([ADO-010]). Close with <code>build-pbi <PBIId> --close</code>.</p>
+```
+
+PBI-branch mode:
+
 ```html
 <p><b>build-pbi</b>: <repo> — PBI branch <code><PBI_BRANCH></code>, final PR !<id> to <code><defaultBranch></code>.</p>
 <table><tr><th>Task</th><th>Task PR</th><th>Squash</th><th>State</th></tr>
@@ -509,7 +572,9 @@ Pass long comments through a file variable, never secrets on the command line.
 | No Tasks / AC `TBC` | unchanged | suggest create-task |
 | Class 1 or 4 | Task In Progress | class and evidence |
 | 3 review or QA loops | Task In Progress, PBI Committed | must-fix list |
-| User declines a merge | Task In Progress | PR link |
+| User declines a merge (pbi-branch) | Task In Progress | PR link |
+| Checks cannot run (packages missing, no lint config) | Task In Progress | what is missing; ask the user |
+| 3 rounds of check failures | Task In Progress | the failing checks |
 | `Complete-PullRequest` refuses | Task In Progress | gate blocker |
 | Run folder missing on `--resume` | unchanged | ask whether to continue without carried conditions |
 | Final PR completed or abandoned at `--followup` | unchanged | needs its own work item |

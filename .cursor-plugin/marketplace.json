@@ -1,16 +1,16 @@
 {
-  "name": "edie",
+  "name": "edie-plus",
   "owner": {
     "name": "PXP"
   },
   "metadata": {
-    "description": "Edie automates the Unity Agents framework for long-running multi-task sessions. Edie orchestrates Unity agents, reusing their reference and knowledge base. Operates on PXP Unity Azure DevOps Features and PBIs (https://dev.azure.com/pxphq/Unity)."
+    "description": "Edie Plus: Edie (Unity Agents orchestration for PXP Unity Azure DevOps PBIs, https://dev.azure.com/pxphq/Unity) with per-Task PRs to the default branch by default and orchestrator checks (tests, linter, build, showcase browser test) before every review round."
   },
   "plugins": [
     {
-      "name": "edie",
+      "name": "edie-plus",
       "source": ".",
-      "description": "Edie automates the Unity Agents framework for long-running multi-task sessions. Edie orchestrates Unity agents, reusing their reference and knowledge base. Operates on PXP Unity Azure DevOps Features and PBIs (https://dev.azure.com/pxphq/Unity)."
+      "description": "Edie Plus: Edie (Unity Agents orchestration for PXP Unity Azure DevOps PBIs, https://dev.azure.com/pxphq/Unity) with per-Task PRs to the default branch by default and orchestrator checks (tests, linter, build, showcase browser test) before every review round."
     }
   ]
 }
