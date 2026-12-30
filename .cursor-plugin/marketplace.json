@@ -4,13 +4,13 @@
     "name": "PXP"
   },
   "metadata": {
-    "description": "Edie Plus: Edie (Unity Agents orchestration for PXP Unity Azure DevOps PBIs, https://dev.azure.com/pxphq/Unity) with per-Task PRs to the default branch by default and orchestrator checks (tests, linter, build, showcase browser test) before every review round."
+    "description": "Edie Plus: Edie (Unity Agents orchestration for PXP Unity Azure DevOps PBIs, https://dev.azure.com/pxphq/Unity) with per-Task PRs to the default branch by default and orchestrator checks (tests, linter, build, showcase browser test) before every review round, and a fix-bug skill for refined Bugs."
   },
   "plugins": [
     {
       "name": "edie-plus",
       "source": ".",
-      "description": "Edie Plus: Edie (Unity Agents orchestration for PXP Unity Azure DevOps PBIs, https://dev.azure.com/pxphq/Unity) with per-Task PRs to the default branch by default and orchestrator checks (tests, linter, build, showcase browser test) before every review round."
+      "description": "Edie Plus: Edie (Unity Agents orchestration for PXP Unity Azure DevOps PBIs, https://dev.azure.com/pxphq/Unity) with per-Task PRs to the default branch by default and orchestrator checks (tests, linter, build, showcase browser test) before every review round, and a fix-bug skill for refined Bugs."
     }
   ]
 }

@@ -1,7 +1,7 @@
 {
   "name": "edie-plus",
-  "version": "0.9.0",
-  "description": "Edie Plus: Edie (Unity Agents orchestration for PXP Unity Azure DevOps PBIs, https://dev.azure.com/pxphq/Unity) with per-Task PRs to the default branch by default and orchestrator checks (tests, linter, build, showcase browser test) before every review round.",
+  "version": "0.10.0",
+  "description": "Edie Plus: Edie (Unity Agents orchestration for PXP Unity Azure DevOps PBIs, https://dev.azure.com/pxphq/Unity) with per-Task PRs to the default branch by default and orchestrator checks (tests, linter, build, showcase browser test) before every review round, and a fix-bug skill for refined Bugs.",
   "author": {
     "name": "PXP"
   },
@@ -16,6 +16,7 @@
     "refine-pbi",
     "refine-bug",
     "build-pbi",
+    "fix-bug",
     "review-db-pr"
   ]
 }

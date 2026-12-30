@@ -40,6 +40,7 @@ Replace placeholders. Keep valid HTML ADO renders (`<h2>`, `<p>`, `<ul>`, `<ol>`
 <p><strong>Root cause:</strong> <!-- evidenced statement --></p>
 <ul>
   <li><strong>Repo:</strong> <!-- e.g. Pxp.Unity.Portal --></li>
+  <li><strong>Fault lives on:</strong> <!-- default branch | unmerged branch <name>, introduced in PR !<id> --></li>
   <li><strong>Files:</strong> <code><!-- path --></code></li>
   <li><strong>Mechanism:</strong> <!-- e.g. missing i18n keys in Portal en.json --></li>
 </ul>
@@ -72,7 +73,7 @@ Implementer: see Description → Technical analysis and Verification.
 
 ## Implementer prompt snippet
 
-Give the user this block after refine-bug completes:
+With this plugin the next step is `fix-bug <id>`. For an implementer without it, give the user this block after refine-bug completes:
 
 ```text
 Implement Bug <id> on <repo>, branch <feature-branch>, target integration branch <integration-branch>.
@@ -135,4 +136,4 @@ There is no `Custom.TechnicalImplementationDetails` on Bug — put implementer d
 - Create a Bug without `-ParentId` (parent PBI).
 - Claim root cause without source or session evidence.
 - Store PAN/secrets in Description or comments.
-- Use `review-bugbot` or `fix-bug` workflow as a substitute for this skill.
+- Use `review-bugbot` or the `fix-bug` skill as a substitute for this skill.

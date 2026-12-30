@@ -15,7 +15,7 @@ description: >-
 
 QA refinement for a **Bug** on the PXP Unity Azure DevOps board (https://dev.azure.com/pxphq/Unity): gather evidence from session context and source, ask the engineer running this session pickable questions, then **create or update** the ADO work item with a full HTML Description an implementer can execute without re-triaging.
 
-This is **not** `fix-bug` (implementation). Do **not** open a PR or change product code unless the user explicitly asks to fix the bug in the same turn.
+This is **not** [`fix-bug`](../fix-bug/SKILL.md) (implementation), which takes over once the Bug is refined. Do **not** open a PR or change product code unless the user explicitly asks to fix the bug in the same turn.
 
 State the role before proceeding: **QA triage / ADO authoring** (investigation + work-item write).
 
@@ -34,7 +34,7 @@ State the role before proceeding: **QA triage / ADO authoring** (investigation +
 - Never log, echo, persist, or attach PAN, CVV, secrets, tokens, or raw cardholder data (`GLB-040`). Redact from logs and screenshots in write-ups.
 - Resolve current `ado/*` script names from `Pxp.Unity.Agents.Tooling/ado/README.md` at time of use. Prefer those scripts; in a qualifying ADR-0023 §1a MCP session, Azure DevOps MCP is allowed for work-item read/update (`ADR-0025`).
 - Link every new Bug to a **parent PBI** (`-ParentId`). Do not create orphan Bugs. If the parent PBI is unclear, stop at Gate A and ask.
-- Do not set Bug `Done` or move to `In Progress` unless the user directs that separately.
+- Do not set Bug `Committed` or `Done` unless the user directs that separately.
 - After discovering a work item is another team's `AreaPath`, do not keep writing it unless the user named that ID (`ADO-012`).
 - **Artifacts:** cite screenshot/file paths from the session; tell QA to attach images to the Bug **Discussion** panel in ADO (agents cannot upload attachments via sanctioned CLI today).
 
@@ -86,6 +86,8 @@ From context + source, determine:
 - **Affected bounded context / repo(s)** from `repositories.json` + routing.
 - **Root cause** with **file paths and line refs** only when evidenced in source.
 - **Suggested fix** (concrete, minimal scope).
+- **Where the fault lives:** on the default branch, or only on a branch that is not merged yet. If one branch is stacked on another, name the one that introduced it: `fix-bug` fixes it once, there.
+- **Conflicts:** the expected result against the parent PBI's acceptance criteria and Scope, and shared texts or components another item owns. A conflict is a Gate A question.
 - **Regression?** Compare with sibling feature (e.g. BIN Blacklist works, Card Blacklist does not).
 - **Out of scope / unknowns.**
 
@@ -200,6 +202,7 @@ Do not implement the fix in this skill unless the user explicitly requests it in
 - **Implementer prompt** (copy-paste ready)
 - Reminder to attach screenshots in ADO Discussion if not yet attached
 - Remaining `unknown` items
+- **Hand-off:** offer `fix-bug <id>`. Never start it without the user's yes.
 
 ## Additional resources
 

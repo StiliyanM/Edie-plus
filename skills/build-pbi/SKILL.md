@@ -80,7 +80,7 @@ Stop and ask if any fails.
 2. Freshness gate is `InSync`.
 3. Unity roles are available as subagents. Look for `.claude/agents/<role>.md` in the workspace root. If absent, say once: "Workspace has no Claude bindings; regenerate with `New-CursorWorkspace.ps1 -EmitClaudeBindings` (ADR-0030). Falling back to general-purpose subagents that read `Pxp.Unity.Agents.Policy/agents/<role>.md`." Then continue with the fallback.
 4. PBI bar:
-   - Type is Product Backlog Item (or a Bug the user named).
+   - Type is Product Backlog Item, or a Bug the user named that has its own building Tasks. A Bug without them goes to `fix-bug` ([../fix-bug/SKILL.md](../fix-bug/SKILL.md)).
    - State is not `Done`, `Removed` or `Rejected`.
    - `Microsoft.VSTS.Common.AcceptanceCriteria` has real intent (no `TBC`).
    - If `Custom.Scope` is populated, every Scope line has at least one AC line (`[ADO-001]`).
@@ -188,7 +188,7 @@ Never stack more than one Task deep. Never stack across repositories that need a
 
 ### 4. QA
 
-After every Task is merged (direct: on `origin/<defaultBranch>` at the latest merge; pbi-branch: on `origin/<PBI branch>`), launch one fresh QA subagent (the resolved `<leadReviewer>` role in QA mode, prompt in [reference.md](reference.md#qa-prompt)). It runs the app the way the repo documents, and for front-end work the showcase preview from [orchestrator-checks.md](orchestrator-checks.md#5-browser-with-made-up-data), and checks **every** AC line: `PASS | FAIL | UNVERIFIABLE`. `VERDICT: VERIFIED` only if every line passes. `UNVERIFIABLE` never counts as pass. Its report goes to `reports/qa-r<round>.md`; it posts nothing itself. Record the result and its head SHA in `ledger.md`.
+After every Task is merged (direct: on `origin/<defaultBranch>` at the latest merge; pbi-branch: on `origin/<PBI branch>`), launch one fresh QA subagent (the resolved `<leadReviewer>` role in QA mode, prompt in [reference.md](reference.md#qa-prompt)). It runs the app the way the repo documents, and for front-end work the showcase preview from [orchestrator-checks.md](orchestrator-checks.md#5-browser-with-made-up-data-front-end), and checks **every** AC line: `PASS | FAIL | UNVERIFIABLE`. `VERDICT: VERIFIED` only if every line passes. `UNVERIFIABLE` never counts as pass. Its report goes to `reports/qa-r<round>.md`; it posts nothing itself. Record the result and its head SHA in `ledger.md`.
 
 On `NOT VERIFIED`, sort each failed line:
 

@@ -1,6 +1,10 @@
 # Edie Plus
 
-A fork of [Edie](https://github.com/VassilAtanasov/Edie), packaged as the `edie-plus` plugin. The persona is still Edie. What it adds to `build-pbi`:
+A fork of [Edie](https://github.com/VassilAtanasov/Edie), packaged as the `edie-plus` plugin. The persona is still Edie. What it adds:
+
+- **`fix-bug`**: a skill for fixing one refined Bug by the Policy fix-bug workflow. It fixes the fault once, on the branch that introduced it, and proves it with a test that fails first.
+
+In `build-pbi`:
 
 - **Direct mode is the default**: one PR per Task and repository straight to the default branch, which a person merges. `--pbi-branch` keeps the original flow (PBI branch, task PRs into it, one final PR).
 - **Orchestrator checks before every review round** ([skills/build-pbi/orchestrator-checks.md](skills/build-pbi/orchestrator-checks.md)): tests (with a Karma launcher that keeps Chrome extensions off), the linter on every changed `.ts` and `.html` file, the build, and for front-end Tasks the Portal texts and a browser test in a local showcase with made-up data. Failures go back to the implementer before any reviewer sees the code.
@@ -17,7 +21,7 @@ Edie operates on PXP Unity projects in Azure DevOps — Features and PBIs at htt
 It packages:
 
 - Persona: introduce as Edie and route work to the matching skill
-- Skills: `refine-pbi`, `refine-bug`, `build-pbi`, `review-db-pr`
+- Skills: `refine-pbi`, `refine-bug`, `build-pbi`, `fix-bug`, `review-db-pr`
 - Disabled: `refine-feature`, `build-feature` (kept in `disabled-skills/`, not loaded)
 
 The same `skills/` tree is loaded by both hosts. Cursor reads `rules/edie-plus.mdc`. Claude Code reads `agents/edie-plus.md` and, when the plugin is enabled, uses Edie as the session agent.
@@ -41,7 +45,7 @@ Then:
 1. Settings → enable **Include third-party Plugins, Skills, and other configs**.
 2. On a Team/Enterprise plan, an admin may need **Allow Local Plugin Imports**.
 3. Command Palette → **Developer: Reload Window**.
-4. Confirm `edie-plus` appears under Customize, with the four skills and the Edie rule.
+4. Confirm `edie-plus` appears under Customize, with the five skills and the Edie rule.
 
 Do not symlink the git folder into `plugins/local` — Cursor currently ignores those links. Copy (or recopy after you change files).
 
@@ -87,7 +91,7 @@ To load this checkout for one session without installing:
 claude --plugin-dir C:\git\Edie-plus
 ```
 
-After install, skills appear as `/edie-plus:refine-pbi`, `/edie-plus:refine-bug`, `/edie-plus:build-pbi` and `/edie-plus:review-db-pr`.
+After install, skills appear as `/edie-plus:refine-pbi`, `/edie-plus:refine-bug`, `/edie-plus:build-pbi`, `/edie-plus:fix-bug` and `/edie-plus:review-db-pr`.
 
 Validate before publishing a change:
 
@@ -101,6 +105,7 @@ claude plugin validate C:\git\Edie-plus --strict
 | --- | --- |
 | `refine-pbi` | Give an implementation agent the architecture and coding detail for one PBI by filing its child Tasks: one per slice with the detail in its description, plus a `QA:` Task. Shown for review first; no comment is posted |
 | `refine-bug` | File or enrich a Bug for an implementer |
+| `fix-bug` | Fix one refined Bug: find the branch that introduced the fault, write a test that fails because of it, make the smallest fix, run the `build-pbi` checks and reviews, verify the Bug's own steps. A person merges into the default branch. `--into <branch or PR>` names the fix base; `--resume` continues; `--close` sets the Bug Done once the fix is on the default branch |
 | `build-pbi` | Implement one PBI and its Tasks. Default: one reviewed PR per Task straight to the default branch, checked by the orchestrator first (tests, linter, build, showcase browser test for front-end); a person merges each. `--pbi-branch`: reviewed task PRs into a PBI branch, leaving one PR for a human. `--resume` continues in a new session; `--followup <source>` handles findings on the final PR; `--close` sets the PBI Done after the human merge. Implementers and code reviewers apply the Sonar C#/NUnit rules in `build-pbi/sonar-rules.md` |
 | `review-db-pr` | Review the DB part of a PR (DACPAC `.sql`, EF Core, Dapper) against the Unity data rules and the DB Scripts Reviewers' rules. Findings first; one PR thread per finding and a fix branch into the PR's source branch only on the user's yes. build-pbi runs the same checklist when a task diff has DB files |
 
@@ -119,6 +124,7 @@ rules/edie-plus.mdc
 skills/refine-pbi/
 skills/refine-bug/
 skills/build-pbi/            orchestrator-checks.md, tools/karma.noext.js
+skills/fix-bug/              reuses the checks and prompts of build-pbi
 skills/review-db-pr/
 disabled-skills/refine-feature/
 disabled-skills/build-feature/
